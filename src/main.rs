@@ -1,68 +1,86 @@
-mod types;
 mod ai;
-use types::{Board, Piece, Player};
-use ai::find_move;
+mod board;
+mod parser;
+mod piece;
+mod player;
+#[cfg(feature = "visualizer")]
+mod visualizer;
+
 use std::io::{self, BufRead};
 
-fn parse_board_header(line: &str) -> (usize, usize) {
-    let line = line.trim_end_matches(':');
-    let parts: Vec<&str> = line.split_whitespace().collect();
-    let width: usize = parts[1].parse().unwrap();
-    let height: usize = parts[2].parse().unwrap();
-    (width, height)
-}
-
-fn parse_piece_header(line: &str) -> (usize, usize) {
-    let line = line.trim_end_matches(':');
-    let parts: Vec<&str> = line.split_whitespace().collect();
-    let width: usize = parts[1].parse().unwrap();
-    let height: usize = parts[2].parse().unwrap();
-    (width, height)
-}
+use ai::FillerAi;
+use parser::{parse_board_header, parse_board_row, parse_piece_header, parse_player_number};
+use piece::Piece;
+#[cfg(feature = "visualizer")]
+use visualizer::Visualizer;
 
 fn main() {
     let stdin = io::stdin();
     let mut lines = stdin.lock().lines();
 
-    let first_line = lines.next().unwrap().unwrap();
-    let player_number = if first_line.contains("p1") { 1u8 } else { 2u8 };
-    eprintln!("I am player {}", player_number);
+    let player_number = match lines.next() {
+        Some(Ok(line)) => parse_player_number(&line),
+        _ => return,
+    };
 
-    let me = Player::new(player_number);
-    let opponent = Player::new(if player_number == 1 { 2 } else { 1 });
-    eprintln!("My symbol: {}, opponent: {}", me.territory, opponent.territory);
+    let mut ai = FillerAi::new(player_number);
+
+    #[cfg(feature = "visualizer")]
+    let mut viz: Option<Visualizer> = None;
 
     loop {
-        let board_line = match lines.next() {
-            Some(Ok(line)) => line,
+        let (width, height) = match lines.next() {
+            Some(Ok(line)) => match parse_board_header(&line) {
+                Some(dims) => dims,
+                None => break,
+            },
             _ => break,
         };
-        let (width, height) = parse_board_header(&board_line);
 
-        lines.next(); // skip column numbers
+        lines.next();
 
-        let mut grid: Vec<Vec<char>> = Vec::new();
+        let mut grid = Vec::with_capacity(height);
         for _ in 0..height {
-            let line = lines.next().unwrap().unwrap();
-            let row: Vec<char> = line.split_whitespace().nth(1).unwrap().chars().collect();
-            grid.push(row);
+            match lines.next() {
+                Some(Ok(row)) => grid.push(parse_board_row(&row)),
+                _ => break,
+            }
         }
-        let board = Board { width, height, grid };
 
-        let piece_line = lines.next().unwrap().unwrap();
-        let (piece_width, piece_height) = parse_piece_header(&piece_line);
+        ai.update_board(width, height, grid);
 
-        let mut pattern: Vec<Vec<char>> = Vec::new();
-        for _ in 0..piece_height {
-            let line = lines.next().unwrap().unwrap();
-            let row: Vec<char> = line.chars().collect();
-            pattern.push(row);
+        #[cfg(feature = "visualizer")]
+        {
+            let v = viz.get_or_insert_with(|| Visualizer::new(width, height));
+            v.render(&ai.board, &ai.me, &ai.opponent);
         }
-        let piece = Piece { width: piece_width, height: piece_height, pattern };
 
-        eprintln!("Turn: Board {}x{}, Piece {}x{}", board.width, board.height, piece.width, piece.height);
+        let (pw, ph) = match lines.next() {
+            Some(Ok(line)) => match parse_piece_header(&line) {
+                Some(dims) => dims,
+                None => break,
+            },
+            _ => break,
+        };
 
-        let (col, row) = find_move(&board, &piece, &me, &opponent);
-        println!("{} {}", col, row);
+        let mut pattern = Vec::with_capacity(ph);
+        for _ in 0..ph {
+            match lines.next() {
+                Some(Ok(row)) => pattern.push(row.chars().collect()),
+                _ => break,
+            }
+        }
+
+        ai.update_piece(Piece::new(pw, ph, pattern));
+
+        match ai.find_best_move() {
+            Some((x, y)) => println!("{} {}", x, y),
+            None => println!("0 0"),
+        }
+    }
+
+    #[cfg(feature = "visualizer")]
+    if let Some(v) = viz.as_mut() {
+        v.wait_until_closed();
     }
 }
