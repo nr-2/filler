@@ -10,11 +10,10 @@ pub struct Piece {
     pub pattern: Vec<Vec<char>>,
 }
 
-
 pub struct Player {
     pub number: u8,
-    pub territory: char,    // '@' or '$'
-    pub last_placed: char,  // 'a' or 's'
+    pub territory: char,
+    pub last_placed: char,
 }
 
 impl Player {
