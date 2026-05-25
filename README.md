@@ -1,0 +1,125 @@
+# Filler
+
+An AI player for the Filler algorithmic game built in Rust. Two bots compete on a grid called the Anfield, placing randomly generated pieces turn by turn. The player who controls the most territory wins.
+
+## How It Works
+
+Each turn the game engine sends the current board state and a random piece. The AI must place the piece so that **exactly one cell** overlaps with its existing territory, without overlapping the opponent.
+
+### AI Strategy — Voronoi Territory Control
+
+For every valid placement the AI:
+
+1. Simulates placing the piece on a temporary board
+2. Runs multi-source BFS from its updated territory
+3. Runs multi-source BFS from the opponent's territory
+4. Counts empty cells it reaches before the opponent (+1) vs cells the opponent reaches first (-1)
+5. Picks the move with the highest territory score
+
+This is a **Voronoi-based approach** — the AI always moves to maximise the area it can reach before the opponent.
+
+## Project Structure
+
+```
+filler/
+├── src/
+│   ├── main.rs        # Game loop + stdin parsing
+│   ├── ai.rs          # Voronoi scoring + move selection
+│   ├── board.rs       # Board struct + BFS distances + valid placements
+│   ├── parser.rs      # Input parsers (board header, piece header, rows)
+│   ├── piece.rs       # Piece struct
+│   ├── player.rs      # Player struct (symbols per player number)
+│   └── lib.rs         # Public module exports
+├── tests/
+│   └── filler_tests.rs  # Unit tests
+├── docker_image/
+│   ├── linux_game_engine
+│   ├── linux_robots/
+│   └── maps/
+├── Cargo.toml
+└── Dockerfile
+```
+
+## Prerequisites
+
+- Rust (stable)
+- SDL2 (optional, for visualizer only)
+
+```bash
+# SDL2 on Ubuntu/Debian
+sudo apt-get install libsdl2-dev
+```
+
+## Build
+
+**Standard build (for Docker):**
+```bash
+cargo build --release --target x86_64-unknown-linux-musl
+```
+
+**Local build with visualizer:**
+```bash
+cargo build --release --features visualizer
+```
+
+## Run
+
+Go into the `docker_image` folder and run the game engine:
+
+```bash
+cd docker_image
+
+# Your bot vs terminator
+./linux_game_engine -f maps/map01 -p1 ../target/release/filler -p2 linux_robots/terminator
+
+# Your bot vs bender
+./linux_game_engine -f maps/map01 -p1 ../target/release/filler -p2 linux_robots/bender
+
+# Your bot vs itself
+./linux_game_engine -f maps/map01 -p1 ../target/release/filler -p2 ../target/release/filler
+```
+
+## Docker
+
+```bash
+cd docker_image
+docker build -t filler .
+docker run -v "$(pwd)/solution":/filler/solution -it filler
+```
+
+Inside the container:
+```bash
+./game_engine -f maps/map01 -p1 solution/filler -p2 robots/terminator
+```
+
+## Tests
+
+```bash
+cargo test
+```
+
+Covers:
+- Input parsing (board header, piece header, board rows, player number)
+- Valid placement logic (exactly 1 overlap, 0 opponent overlap)
+- Boundary conditions (piece never exceeds board edges)
+- Output format (`X Y\n`)
+
+## Game Engine Flags
+
+| Flag | Description |
+|---|---|
+| `-f` | Map file path |
+| `-p1` | Player 1 binary |
+| `-p2` | Player 2 binary |
+| `-q` | Quiet mode |
+| `-s` | Random seed |
+| `-t` | Timeout in seconds (default 10) |
+| `-r` | Throttle refresh rate |
+
+## Player Symbols
+
+| Player | Territory | Last placed |
+|---|---|---|
+| Player 1 | `@` | `a` |
+| Player 2 | `$` | `s` |
+```
