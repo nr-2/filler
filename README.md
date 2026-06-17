@@ -68,18 +68,39 @@ Go into the `docker_image` folder and run the game engine:
 
 ```bash
 cd docker_image
+## Audit / Quick Validation (commands only)
 
-# Your bot vs terminator
-./linux_game_engine -f maps/map01 -p1 ../target/release/filler -p2 linux_robots/terminator
+> Run inside the container at `/filler`.
 
-# Your bot vs bender
-./linux_game_engine -f maps/map01 -p1 ../target/release/filler -p2 linux_robots/bender
+```bash
+# 0) Basic run
+./game_engine -f maps/map01 -p1 robots/bender -p2 robots/terminator
 
-# Your bot vs itself
-./linux_game_engine -f maps/map01 -p1 ../target/release/filler -p2 ../target/release/filler
+
+# map00 vs wall_e (p1 = student bot)
+./game_engine -f maps/map00 -p1 ../target/release/filler -p2 robots/wall_e
+
+# map00 vs wall_e (p2 = student bot)
+./game_engine -f maps/map00 -p1 robots/wall_e -p2 ../target/release/filler
+
+# map01 vs h2_d2 (p1 = student bot)
+./game_engine -f maps/map01 -p1 ../target/release/filler -p2 robots/h2_d2
+
+# map01 vs h2_d2 (p2 = student bot)
+./game_engine -f maps/map01 -p1 robots/h2_d2 -p2 ../target/release/filler
+
+# map02 vs bender (p1 = student bot)
+./game_engine -f maps/map02 -p1 ../target/release/filler -p2 robots/bender
+
+# map02 vs bender (p2 = student bot)
+./game_engine -f maps/map02 -p1 robots/bender -p2 ../target/release/filler
+
+# 2) Bonus: try any extra map you choose vs terminator
+./game_engine -f maps/map01 -p1 ../target/release/filler  -p2 robots/terminator
 ```
 
 ## Docker
+
 
 ```bash
 cd docker_image
