@@ -14,16 +14,6 @@ impl Board {
         Self { width, height, grid }
     }
 
-    #[allow(dead_code)]
-    pub fn cell(&self, x: usize, y: usize) -> char {
-        self.grid[y][x]
-    }
-
-    #[allow(dead_code)]
-    pub fn in_bounds(&self, x: i32, y: i32) -> bool {
-        x >= 0 && y >= 0 && (x as usize) < self.width && (y as usize) < self.height
-    }
-
     pub fn bfs_distances_blocked(
         &self,
         sources: &[(usize, usize)],

@@ -10,11 +10,11 @@ Each turn the game engine sends the current board state and a random piece. The 
 
 For every valid placement the AI:
 
-1. Simulates placing the piece on a temporary board
-2. Runs multi-source BFS from its updated territory
-3. Runs multi-source BFS from the opponent's territory
-4. Counts empty cells it reaches before the opponent (+1) vs cells the opponent reaches first (-1)
-5. Picks the move with the highest territory score
+1. Finds all legal placements for the current piece
+2. Runs multi-source BFS once from its territory
+3. Runs multi-source BFS once from the opponent's territory
+4. Scores each move using distance, territory, mobility, and pressure
+5. Picks the move with the highest score
 
 This is a **Voronoi-based approach** — the AI always moves to maximise the area it can reach before the opponent.
 
@@ -43,7 +43,7 @@ filler/
 ## Prerequisites
 
 - Rust (stable)
-- SDL2 (optional, for visualizer only)
+- SDL2 (only needed for the optional visualizer)
 
 ```bash
 # SDL2 on Ubuntu/Debian
@@ -60,6 +60,15 @@ cargo build --release --target x86_64-unknown-linux-musl
 **Local build with visualizer:**
 ```bash
 cargo build --release --features visualizer
+```
+
+The normal audit/game-engine commands do not need the visualizer feature. Use it only when you want to open the SDL window locally.
+
+Example visualizer run:
+```bash
+cargo build --release --features visualizer
+cd docker_image
+./game_engine -q -f maps/map02 -p1 robots/bender -p2 ../target/release/filler
 ```
 
 ## Run
@@ -93,6 +102,8 @@ cd docker_image
 ./game_engine -f maps/map02 -p1 ../target/release/filler -p2 robots/bender
 
 # map02 vs bender (p2 = student bot)
+./game_engine -q -f maps/map02 -p1 robots/bender -p2 ../target/release/filler
+
 ./game_engine -f maps/map02 -p1 robots/bender -p2 ../target/release/filler
 
 # 2) Bonus: try any extra map you choose vs terminator

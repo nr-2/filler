@@ -1,13 +1,10 @@
-#[allow(dead_code)]
 pub struct Piece {
-    pub width: usize,
-    pub height: usize,
     pub pattern: Vec<Vec<char>>,
 }
 
 impl Piece {
-    pub fn new(width: usize, height: usize, pattern: Vec<Vec<char>>) -> Self {
-        Self { width, height, pattern }
+    pub fn new(_width: usize, _height: usize, pattern: Vec<Vec<char>>) -> Self {
+        Self { pattern }
     }
 
     pub fn cells(&self) -> impl Iterator<Item = (usize, usize)> + '_ {

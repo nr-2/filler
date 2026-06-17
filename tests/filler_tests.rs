@@ -139,9 +139,10 @@ fn test_piece_never_exceeds_right_edge() {
     let opponent = Player::new(2);
 
     let moves = board.find_valid_placements(&piece, &me, &opponent);
+    let piece_width = piece.pattern[0].len() as i32;
     for &(x, y) in &moves {
         assert!(
-            x + piece.width as i32 <= board.width as i32,
+            x + piece_width <= board.width as i32,
             "piece at ({}, {}) exceeds right edge",
             x, y
         );
@@ -159,9 +160,10 @@ fn test_piece_never_exceeds_bottom_edge() {
     let opponent = Player::new(2);
 
     let moves = board.find_valid_placements(&piece, &me, &opponent);
+    let piece_height = piece.pattern.len() as i32;
     for &(x, y) in &moves {
         assert!(
-            y + piece.height as i32 <= board.height as i32,
+            y + piece_height <= board.height as i32,
             "piece at ({}, {}) exceeds bottom edge",
             x, y
         );
