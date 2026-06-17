@@ -141,7 +141,7 @@ fn test_piece_never_exceeds_right_edge() {
     let moves = board.find_valid_placements(&piece, &me, &opponent);
     for &(x, y) in &moves {
         assert!(
-            x + piece.width <= board.width,
+            x + piece.width as i32 <= board.width as i32,
             "piece at ({}, {}) exceeds right edge",
             x, y
         );
@@ -161,11 +161,25 @@ fn test_piece_never_exceeds_bottom_edge() {
     let moves = board.find_valid_placements(&piece, &me, &opponent);
     for &(x, y) in &moves {
         assert!(
-            y + piece.height <= board.height,
+            y + piece.height as i32 <= board.height as i32,
             "piece at ({}, {}) exceeds bottom edge",
             x, y
         );
     }
+}
+
+#[test]
+fn test_negative_origin_with_empty_piece_margin_is_valid() {
+    let board = make_board(vec![
+        "@...",
+        "....",
+    ]);
+    let piece = make_piece(vec![".#"]);
+    let me = Player::new(1);
+    let opponent = Player::new(2);
+
+    let moves = board.find_valid_placements(&piece, &me, &opponent);
+    assert!(moves.contains(&(-1, 0)), "leading empty cells may sit outside the board");
 }
 
 #[test]

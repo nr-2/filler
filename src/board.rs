@@ -14,15 +14,21 @@ impl Board {
         Self { width, height, grid }
     }
 
+    #[allow(dead_code)]
     pub fn cell(&self, x: usize, y: usize) -> char {
         self.grid[y][x]
     }
 
+    #[allow(dead_code)]
     pub fn in_bounds(&self, x: i32, y: i32) -> bool {
         x >= 0 && y >= 0 && (x as usize) < self.width && (y as usize) < self.height
     }
 
-    pub fn bfs_distances(&self, sources: &[(usize, usize)]) -> Vec<Vec<i32>> {
+    pub fn bfs_distances_blocked(
+        &self,
+        sources: &[(usize, usize)],
+        blocked: &[char],
+    ) -> Vec<Vec<i32>> {
         let mut dist = vec![vec![i32::MAX; self.width]; self.height];
         let mut queue = VecDeque::new();
 
@@ -36,7 +42,7 @@ impl Board {
         while let Some((x, y)) = queue.pop_front() {
             let d = dist[y][x];
             for (nx, ny) in self.neighbors(x, y) {
-                if dist[ny][nx] == i32::MAX {
+                if dist[ny][nx] == i32::MAX && !blocked.contains(&self.grid[ny][nx]) {
                     dist[ny][nx] = d + 1;
                     queue.push_back((nx, ny));
                 }
@@ -60,37 +66,54 @@ impl Board {
         piece: &Piece,
         me: &Player,
         opponent: &Player,
-    ) -> Vec<(usize, usize)> {
+    ) -> Vec<(i32, i32)> {
         let mut moves = Vec::new();
 
-        'outer: for y in 0..self.height {
-            for x in 0..self.width {
+        let cells: Vec<(usize, usize)> = piece.cells().collect();
+        if cells.is_empty() {
+            return moves;
+        }
+
+        let min_px = cells.iter().map(|(x, _)| *x as i32).min().unwrap();
+        let max_px = cells.iter().map(|(x, _)| *x as i32).max().unwrap();
+        let min_py = cells.iter().map(|(_, y)| *y as i32).min().unwrap();
+        let max_py = cells.iter().map(|(_, y)| *y as i32).max().unwrap();
+
+        let min_x = -min_px;
+        let min_y = -min_py;
+        let max_x = self.width as i32 - max_px;
+        let max_y = self.height as i32 - max_py;
+
+        for y in min_y..max_y {
+            for x in min_x..max_x {
                 let mut overlaps = 0;
 
-                for (px, py) in piece.cells() {
-                    let bx = x + px;
-                    let by = y + py;
+                'candidate: {
+                for &(px, py) in &cells {
+                    let bx = x + px as i32;
+                    let by = y + py as i32;
 
-                    if bx >= self.width || by >= self.height {
-                        continue 'outer;
+                    if bx < 0 || by < 0 || bx as usize >= self.width || by as usize >= self.height {
+                        break 'candidate;
                     }
 
-                    let c = self.grid[by][bx];
+                    let c = self.grid[by as usize][bx as usize];
 
                     if opponent.owns(c) {
-                        continue 'outer;
+                        break 'candidate;
                     }
 
                     if me.owns(c) {
                         overlaps += 1;
                         if overlaps > 1 {
-                            continue 'outer;
+                            break 'candidate;
                         }
                     }
                 }
 
                 if overlaps == 1 {
                     moves.push((x, y));
+                }
                 }
             }
         }
