@@ -158,10 +158,3 @@ Covers:
 
 
 
-
-
- ./linux_game_engine -f maps/map01 -p1 linux_robots/bender -p2 linux_robots/bender
-
-
-
-  ./linux_gam./linux_game_enginep01 maps/map01get/r../target/release/fillerrobotlinux_robots/wall_e
